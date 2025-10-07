@@ -31,9 +31,29 @@ Social Media Monitoring: Tracking public sentiment towards brands or topics.
 Research: Studying language and emotion in the context of Hindi.
 Get Started:
 
-Clone the repository.
-Install the required dependencies (listed in requirements.txt).
-Run the Python script to start the Gradio interface.
+UI
+📂 File Structure
+├── sen_1k.csv # Dataset (Hindi text + labels) ├── app.py # Main application code ├── README.md # This file └── d794115c-0876...png # Screenshot image
+ 
+
+
+🚀 How to Run
+1.Install dependencies:
+
+pip install pandas scikit-learn gradio
+
+
+2.Make sure all files are in the same directory:
+
+app.py
+
+sen_1k.csv
+
+README.md
+
+3.Run the application:
+app.py
+
 Contribute:
 
 Feel free to contribute to this project by:
