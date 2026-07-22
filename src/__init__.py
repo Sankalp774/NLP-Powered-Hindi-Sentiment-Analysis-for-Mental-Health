@@ -1,0 +1,1 @@
+"""Hindi sentiment analysis package."""

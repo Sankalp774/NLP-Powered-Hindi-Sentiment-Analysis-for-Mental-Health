@@ -1,8 +1,8 @@
 """
-Hindi sentiment analysis for mental-health style feedback (demo).
+Gradio demo for Hindi sentiment (loads best classical artifact if present).
 
-Classic ML baseline: TF-IDF + Multinomial Naive Bayes + Gradio UI.
-Not a clinical tool — educational / portfolio project only.
+  python -m src.train_eval   # train + write metrics + artifact
+  python app.py              # serve UI
 """
 
 from __future__ import annotations
@@ -10,110 +10,88 @@ from __future__ import annotations
 from pathlib import Path
 
 import gradio as gr
+import joblib
 import pandas as pd
-import re
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics import accuracy_score, classification_report
 from sklearn.model_selection import train_test_split
 from sklearn.naive_bayes import MultinomialNB
+from sklearn.pipeline import Pipeline
 
-DATA_PATH = Path(__file__).resolve().parent / "sen_1k.csv"
+from src.preprocess import clean_hindi
 
-STRESS_TIPS_HI = {
-    "yoga": "योग के आसन जैसे शवासन, अनुलोम-विलोम और बालासन तनाव कम करने में मदद करते हैं।",
-    "meditation": "दिन में 10-15 मिनट ध्यान करने से मन को शांति और स्थिरता मिलती है।",
-    "breathing": "गहरी सांस लेने की तकनीकें जैसे प्राणायाम मन को शांत करती हैं।",
-    "physical_activity": "नियमित व्यायाम जैसे पैदल चलना या हल्का व्यायाम तनाव को दूर करता है।",
-    "hobbies": "अपने पसंदीदा शौक जैसे चित्रकारी, संगीत सुनना, या बागवानी में समय बिताएं।",
-}
+ROOT = Path(__file__).resolve().parent
+ART = ROOT / "artifacts" / "best_classical.joblib"
+DATA = ROOT / "sen_1k.csv"
+METRICS = ROOT / "metrics" / "eval_report.json"
 
-
-def clean_text(text: str) -> str:
-    """Keep Devanagari characters and spaces."""
-    if not isinstance(text, str):
-        return ""
-    return re.sub(r"[^\u0900-\u097F\s]", "", text)
+STRESS_TIPS_HI = [
+    "योग / हल्के आसन (शवासन, अनुलोम-विलोम) आज़माएँ।",
+    "10–15 मिनट ध्यान या साँस पर ध्यान।",
+    "थोड़ी देर टहलना या हल्का व्यायाम।",
+    "किसी विश्वसनीय व्यक्ति से बात करें।",
+    "यह ऐप चिकित्सकीय सलाह नहीं है — ज़रूरत हो तो पेशेवर मदद लें।",
+]
 
 
-def load_and_train():
-    if not DATA_PATH.exists():
-        raise FileNotFoundError(f"Dataset not found: {DATA_PATH}")
-
-    df = pd.read_csv(DATA_PATH)
-    if "text" not in df.columns or "label" not in df.columns:
-        raise ValueError("CSV must contain 'text' and 'label' columns.")
-
-    df = df.dropna(subset=["text", "label"]).copy()
-    df["cleaned_text"] = df["text"].astype(str).map(clean_text)
-
-    vectorizer = TfidfVectorizer(max_features=5000)
-    x = vectorizer.fit_transform(df["cleaned_text"])
-    y = df["label"]
-
-    x_train, x_test, y_train, y_test = train_test_split(
-        x, y, test_size=0.2, random_state=42, stratify=y if y.nunique() > 1 else None
+def load_model():
+    if ART.exists():
+        return joblib.load(ART), "artifact:best_classical.joblib"
+    # Fallback train quickly
+    df = pd.read_csv(DATA).dropna(subset=["text", "label"])
+    df["text"] = df["text"].astype(str).map(clean_hindi)
+    pipe = Pipeline(
+        [
+            ("tfidf", TfidfVectorizer(max_features=8000, ngram_range=(1, 2))),
+            ("clf", MultinomialNB()),
+        ]
     )
-
-    model = MultinomialNB()
-    model.fit(x_train, y_train)
-
-    preds = model.predict(x_test)
-    acc = accuracy_score(y_test, preds)
-    report = classification_report(y_test, preds, zero_division=0)
-
-    print("=== Hold-out evaluation (20% test) ===")
-    print(f"Accuracy: {acc:.4f}")
-    print(report)
-
-    return model, vectorizer, acc
+    xtr, _, ytr, _ = train_test_split(
+        df["text"], df["label"].astype(str), test_size=0.2, random_state=42
+    )
+    pipe.fit(xtr, ytr)
+    return pipe, "fallback:tfidf_mnb"
 
 
-MODEL, VECTORIZER, HOLD_OUT_ACC = load_and_train()
+MODEL, MODEL_SRC = load_model()
 
 
-def predict_sentiment(user_input: str) -> str:
-    cleaned = clean_text(user_input or "")
-    if not cleaned.strip():
-        return "कृपया हिंदी में कुछ लिखें। / Please enter Hindi text."
-
-    vec = VECTORIZER.transform([cleaned])
-    prediction = MODEL.predict(vec)[0]
-    label = str(prediction)
-
-    if label.lower() in {"positive", "pos"}:
-        return "भावना: सकारात्मक (Positive)\nव्यक्ति अपेक्षाकृत तनाव-मुक्त लगता है।"
-    if label.lower() in {"negative", "neg"}:
-        tips = "\n".join(f"• {t}" for t in STRESS_TIPS_HI.values())
+def predict(text: str) -> str:
+    cleaned = clean_hindi(text or "")
+    if not cleaned:
+        return "कृपया हिंदी में पाठ लिखें।"
+    label = str(MODEL.predict([cleaned])[0])
+    low = label.lower()
+    if low in {"negative", "neg"}:
+        tips = "\n".join(f"• {t}" for t in STRESS_TIPS_HI)
         return (
-            "भावना: नकारात्मक (Negative)\n"
-            "यह एक डेमो सुझाव है — चिकित्सा सलाह नहीं।\n\n"
-            f"तनाव कम करने के सामान्य सुझाव:\n{tips}"
+            f"**भावना:** {label}\n\n"
+            f"सामान्य सुझाव (डेमो — चिकित्सकीय नहीं):\n{tips}"
         )
-    return f"भावना: {label} (Neutral / other)\nकोई तीव्र भावना स्पष्ट नहीं।"
+    if low in {"positive", "pos"}:
+        return f"**भावना:** {label}\n\nपाठ सकारात्मक स्वर में लगता है।"
+    return f"**भावना:** {label}\n\nतटस्थ / अन्य श्रेणी।"
 
 
-def build_ui() -> gr.Interface:
-    return gr.Interface(
-        fn=predict_sentiment,
-        inputs=gr.Textbox(
-            label="हिंदी पाठ",
-            placeholder="उदाहरण: मुझे आज बहुत चिंता हो रही है।",
-            lines=3,
-        ),
-        outputs=gr.Textbox(label="परिणाम", lines=10),
-        title="Hindi Sentiment Analysis (Mental Wellness Demo)",
-        description=(
-            f"TF-IDF + MultinomialNB baseline on ~1k Hindi samples. "
-            f"Hold-out accuracy ≈ **{HOLD_OUT_ACC:.1%}**. "
-            "Educational only — not a clinical diagnostic tool."
-        ),
-        examples=[
-            ["मैं आज बहुत खुश हूं।"],
-            ["मुझे चिंता महसूस हो रही है।"],
-            ["आज का दिन सामान्य रहा।"],
-        ],
+def metrics_blurb() -> str:
+    if METRICS.exists():
+        return (
+            f"Model source: `{MODEL_SRC}`. "
+            f"Full numbers in `metrics/eval_report.json` (run `python -m src.train_eval`)."
+        )
+    return (
+        f"Model source: `{MODEL_SRC}`. "
+        "Run `python -m src.train_eval` to generate 5-fold CV + hold-out metrics."
     )
 
+
+demo = gr.Interface(
+    fn=predict,
+    inputs=gr.Textbox(label="हिंदी पाठ", lines=3, placeholder="मुझे चिंता हो रही है…"),
+    outputs=gr.Markdown(label="परिणाम"),
+    title="Hindi Sentiment Analysis — ML baselines",
+    description=metrics_blurb(),
+    examples=[["मैं बहुत खुश हूँ।"], ["मुझे चिंता हो रही है।"], ["आज का दिन सामान्य रहा।"]],
+)
 
 if __name__ == "__main__":
-    build_ui().launch()
+    demo.launch()
