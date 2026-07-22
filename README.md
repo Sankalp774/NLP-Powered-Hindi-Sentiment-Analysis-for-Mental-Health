@@ -1,64 +1,74 @@
-Hindi-Sentiment-Analysis-for-Mental-Health
+# Hindi Sentiment Analysis (Mental Wellness Demo)
 
-This Python-based application leverages Natural Language Processing (NLP) to analyze sentiment in Hindi text. By processing user-provided input, the model accurately identifies whether the expressed sentiment is positive, negative, or neutral.
+Classic **NLP / ML baseline** for Hindi text:
 
-Key Features:
+- Clean Devanagari text  
+- **TF-IDF** features  
+- **Multinomial Naive Bayes** classifier  
+- **Gradio** UI with stress-reduction tips when sentiment is negative  
 
-Hindi Text Analysis: Effectively processes Hindi text to understand underlying emotions and sentiments.
-Sentiment Classification: Accurately categorizes text into positive, negative, or neutral categories.
-Personalized Stress-Reduction Tips: Offers tailored suggestions for stress relief based on negative sentiment analysis.
-User-Friendly Interface: A simple and intuitive Gradio interface allows users to interact with the model effortlessly.
-Customizable: The model can be further trained and improved with additional data.
-How it works:
+> Educational demo only. **Not** a medical or clinical product.
 
-Data Preprocessing: Cleans and prepares Hindi text for analysis.
-Feature Extraction: Converts text into numerical features using TF-IDF.
-Model Training: Trains a Multinomial Naive Bayes classifier on a labeled dataset.
-Sentiment Prediction: Predicts the sentiment of new input text.
-Stress-Reduction Tips: Provides relevant suggestions for stress relief if negative sentiment is detected.
-Technologies Used:
+## Why this project exists
 
-Python: Core programming language
-Pandas: Data manipulation and analysis
-NLTK or spaCy: Natural Language Toolkit for text processing
-Scikit-learn: Machine learning library
-Gradio: For creating a user-friendly interface
-Potential Applications:
+Shows I can ship a complete **data → train → evaluate → UI** loop for an Indian-language NLP task — important for applied ML fresher roles.
 
-Mental Health Support: Early detection of emotional distress and providing coping mechanisms.
-Customer Service: Analyzing customer feedback to improve product or service quality.
-Social Media Monitoring: Tracking public sentiment towards brands or topics.
-Research: Studying language and emotion in the context of Hindi.
-Get Started:
+## Dataset
 
-UI
-📂 File Structure
-├── sen_1k.csv # Dataset (Hindi text + labels) ├── app.py # Main application code ├── README.md # This file └── d794115c-0876...png # Screenshot image
- 
+| File | Description |
+|------|-------------|
+| `sen_1k.csv` | ~1k labeled Hindi samples (`text`, `label`) |
 
+Labels are treated as Positive / Negative / Neutral (or dataset-native labels).
 
-🚀 How to Run
-1.Install dependencies:
+## Results
 
-pip install pandas scikit-learn gradio
+On startup the app prints a **20% hold-out** evaluation:
 
+- Accuracy (see console after `python app.py`)
+- Full `classification_report` (precision / recall / F1 per class)
 
-2.Make sure all files are in the same directory:
+*Numbers depend on the CSV split; re-run locally to reproduce.*
 
-app.py
+## Stack
 
-sen_1k.csv
+- Python, pandas  
+- scikit-learn (TF-IDF + MultinomialNB)  
+- Gradio  
 
+## Setup & run
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+
+Open the Gradio URL and try the Hindi examples.
+
+## Layout
+
+```text
+app.py              # train + evaluate + Gradio
+sen_1k.csv          # dataset
+requirements.txt
 README.md
+```
 
-3.Run the application:
-app.py
+Legacy entrypoint `sentiment_analysis.py` is removed in favor of `app.py`.
 
-Contribute:
+## Limitations
 
-Feel free to contribute to this project by:
+- Small dataset → limited generalization  
+- No deep learning / transformer baseline in this repo  
+- Stress tips are static templates, not personalized clinical advice  
+- Hindi preprocessing is character-filter only (no morphology)
 
-Improving the model's accuracy.
-Expanding the language support.
-Adding more stress-reduction techniques.
-Enhancing the user interface.
+## Author
+
+Sankalp Sahu — portfolio project.
+
+## License
+
+MIT / educational use.
