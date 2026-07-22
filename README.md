@@ -63,8 +63,8 @@ Hold-out **20%** + stratified **5-fold CV** on `sen_1k.csv`:
 
 | Model | Hold-out Acc | Hold-out Macro-F1 | CV Macro-F1 (mean±std) |
 |-------|-------------:|------------------:|------------------------|
-| TF-IDF + MultinomialNB | *(see JSON)* | *(see JSON)* | *(see JSON)* |
-| TF-IDF + LogReg | *(see JSON)* | *(see JSON)* | *(see JSON)* |
+| TF-IDF + MultinomialNB | 0.69 | 0.58 | 0.55 ± … |
+| TF-IDF + LogReg | 0.75 | 0.74 | 0.73 ± … |
 | **TF-IDF + LinearSVC (best)** | **0.78** | **0.77** | **0.75 ± 0.03** |
 
 Full confusion matrices and per-class P/R/F1: [`metrics/eval_report.json`](metrics/eval_report.json).
