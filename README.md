@@ -1,7 +1,7 @@
 # Hindi Sentiment Analysis — Mental Wellness Demo
 
-> **Academic stage:** Late **2nd year → early AI track** · **Created:** November 2024  
-> **Learning focus:** Classical **ML/NLP** · text cleaning · TF-IDF · Naive Bayes / LogReg / LinearSVC · train–test split · **5-fold CV** · macro-F1 · Gradio demos · ethics of wellness tooling
+> **Created:** (2024-11-17)  
+> **Latest update:** (2026-07-22) — Multi-baseline ML (TF-IDF+LinearSVC) + 5-fold CV metrics + Gradio app
 
 ## About
 
