@@ -1,7 +1,5 @@
 # Hindi Sentiment Analysis — Mental Wellness Demo
 
-![NLP-Powered-Hindi-Sentiment-Analysis-for-Mental-Health project poster](docs/artwork/project-poster.png)
-
 > **Created:** (2024-11-17)  
 > **Latest update:** (2026-07-22) — Multi-baseline ML (TF-IDF+LinearSVC) + 5-fold CV metrics + Gradio app
 
